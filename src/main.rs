@@ -1,6 +1,8 @@
 use axum::{Router, response::IntoResponse, routing::get};
 use rshtml::View;
 use sysinfo::Disks;
+use tower_http::trace::TraceLayer;
+use tracing_subscriber::EnvFilter;
 
 #[derive(Debug, Clone)]
 struct DiskInfo {
@@ -42,16 +44,35 @@ struct HomePage {
 }
 
 async fn index() -> impl IntoResponse {
+    let disk_infos = match DiskInfo::list() {
+        Ok(disk_infos) => disk_infos,
+        Err(err) => {
+            tracing::error!("failed to list disks: {err}");
+            vec![]
+        }
+    };
+
     HomePage {
         title: "Home Page".to_string(),
-        disk_infos: DiskInfo::list().unwrap_or_else(|_| vec![]),
+        disk_infos,
     }
 }
 
 #[tokio::main]
 async fn main() {
-    let app = Router::new().route("/", get(index));
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=debug")),
+        )
+        .init();
+
+    let app = Router::new()
+        .route("/", get(index))
+        .layer(TraceLayer::new_for_http());
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tracing::info!("listening on {addr}");
     axum::serve(listener, app).await.unwrap();
 }
