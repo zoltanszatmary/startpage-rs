@@ -97,8 +97,22 @@ async fn main() {
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind(cli.bind).await.unwrap();
-    let addr = listener.local_addr().unwrap();
+    let listener = match tokio::net::TcpListener::bind(cli.bind).await {
+        Ok(listener) => listener,
+        Err(err) => {
+            tracing::error!("couldn't bind to address: {}", err);
+            return;
+        }
+    };
+    let addr = match listener.local_addr() {
+        Ok(addr) => addr,
+        Err(err) => {
+            tracing::error!("couldn't retrieve listener address: {}", err);
+            return;
+        }
+    };
     tracing::info!("listening on {addr}");
+
+    // Serve never returns neither Ok nor Err.
     axum::serve(listener, app).await.unwrap();
 }
