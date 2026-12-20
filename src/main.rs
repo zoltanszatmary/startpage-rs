@@ -1,8 +1,29 @@
-use axum::{Router, response::IntoResponse, routing::get};
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use axum::{Router, extract::State, response::IntoResponse, routing::get};
+use clap::Parser;
 use rshtml::View;
 use sysinfo::Disks;
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
+
+/// A start page for your homelab.
+#[derive(Debug, Parser)]
+#[command(version, about)]
+struct Cli {
+    /// Title shown in the page header and browser tab.
+    #[arg(long, default_value = "Home Page")]
+    title: String,
+
+    /// Address and port the application binds to.
+    #[arg(long, default_value = "0.0.0.0:3000")]
+    bind: SocketAddr,
+}
+
+struct AppState {
+    title: String,
+}
 
 #[derive(Debug, Clone)]
 struct DiskInfo {
@@ -43,7 +64,7 @@ struct HomePage {
     disk_infos: Vec<DiskInfo>,
 }
 
-async fn index() -> impl IntoResponse {
+async fn index(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let disk_infos = match DiskInfo::list() {
         Ok(disk_infos) => disk_infos,
         Err(err) => {
@@ -53,13 +74,15 @@ async fn index() -> impl IntoResponse {
     };
 
     HomePage {
-        title: "Home Page".to_string(),
+        title: state.title.clone(),
         disk_infos,
     }
 }
 
 #[tokio::main]
 async fn main() {
+    let cli = Cli::parse();
+
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
@@ -67,11 +90,14 @@ async fn main() {
         )
         .init();
 
+    let state = Arc::new(AppState { title: cli.title });
+
     let app = Router::new()
         .route("/", get(index))
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http())
+        .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    let listener = tokio::net::TcpListener::bind(cli.bind).await.unwrap();
     let addr = listener.local_addr().unwrap();
     tracing::info!("listening on {addr}");
     axum::serve(listener, app).await.unwrap();
