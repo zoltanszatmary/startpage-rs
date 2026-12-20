@@ -5,7 +5,7 @@ use axum::{Router, extract::State, response::IntoResponse, routing::get};
 use clap::Parser;
 use rshtml::View;
 use sysinfo::Disks;
-use tower_http::trace::TraceLayer;
+use tracing::Level;
 use tracing_subscriber::EnvFilter;
 
 /// A start page for your homelab.
@@ -19,6 +19,13 @@ struct Cli {
     /// Address and port the application binds to.
     #[arg(long, default_value = "0.0.0.0:3000")]
     bind: SocketAddr,
+
+    /// Minimum log level (error, warn, info, debug, trace).
+    ///
+    /// Ignored when the RUST_LOG environment variable is set, which takes
+    /// precedence and supports full per-module filter directives.
+    #[arg(long, default_value_t = Level::INFO)]
+    log_level: Level,
 }
 
 struct AppState {
@@ -86,7 +93,7 @@ async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=debug")),
+                .unwrap_or_else(|_| EnvFilter::new(cli.log_level.to_string())),
         )
         .init();
 
@@ -94,7 +101,6 @@ async fn main() {
 
     let app = Router::new()
         .route("/", get(index))
-        .layer(TraceLayer::new_for_http())
         .with_state(state);
 
     let listener = match tokio::net::TcpListener::bind(cli.bind).await {

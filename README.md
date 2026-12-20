@@ -1,6 +1,8 @@
 # startpage-rs
 A simple, dynamically rendered, static start page for your homelab in Rust.
 
+It is a deliberately minimal dashboard that links to a fixed, opinionated set of self-hosted services (qBittorrent, File Browser) at absolute paths relative to the serving host. It also enumerates the disks mounted on the host filesystem, showing each one's filesystem, mount point, and used/total space.
+
 ## Screenshots
 ![A screenshot of the start page in the browser.](figures/screenshot.png)
 
@@ -32,20 +34,23 @@ built-in reference.
 | ---------- | -------------------- | ------------- | ------------------------------------------------------- |
 | `--title`  | string               | `Home Page`   | Title shown in the page header and the browser tab.     |
 | `--bind`   | `SocketAddr` (`host:port`) | `0.0.0.0:3000` | Address and port the HTTP server binds to. Invalid values are rejected at startup. |
+| `--log-level` | log level            | `info`        | Minimum log level: `error`, `warn`, `info`, `debug`, or `trace`. See [Logging](#logging). |
 | `--help`   | -                    | -             | Print the help message and exit.                        |
 | `--version`| -                    | -             | Print the version and exit.                             |
 
 ### Logging
 
-Logging uses the [`tracing`](https://docs.rs/tracing) stack and is controlled
-by the `RUST_LOG` environment variable.
+Logging uses the [`tracing`](https://docs.rs/tracing) stack. The verbosity is
+set with the `--log-level` flag (default `info`); the `RUST_LOG` environment
+variable, if set, overrides it and accepts full per-module filter directives.
 
-| Variable   | Default                 | Description                                                                 |
-| ---------- | ----------------------- | --------------------------------------------------------------------------- |
-| `RUST_LOG` | `info,tower_http=debug` | Log filter directives (per-module levels). See the [`EnvFilter` syntax](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html). |
+| Flag / Variable | Default | Description                                                                 |
+| --------------- | ------- | --------------------------------------------------------------------------- |
+| `--log-level`   | `info`  | Minimum log level: `error`, `warn`, `info`, `debug`, or `trace`.            |
+| `RUST_LOG`      | unset   | Overrides `--log-level` when set. Supports [`EnvFilter` syntax](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html) for per-module levels. |
 
-For example, you can raise the server's logging to debug level and silence HTTP request spans by running the app with:
+For example, run with warnings and errors only:
 
 ```sh
-RUST_LOG="debug,tower_http=warn" cargo run
+cargo run -- --log-level warn
 ```

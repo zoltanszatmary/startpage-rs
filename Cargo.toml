@@ -13,5 +13,4 @@ rshtml = { version = "0.8.0", features = ["functions", "axum"] }
 human_bytes = "0.4.3"
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
-tower-http = { version = "0.7.1", features = ["trace"] }
 clap = { version = "4.6.10", features = ["derive"] }
