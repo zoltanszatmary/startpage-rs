@@ -1,0 +1,198 @@
+@(title: &str, disk_infos: &Vec<DiskInfo>)
+
+    <html>
+
+    <head>
+        <title>@title</title>
+        <link href="http://fonts.cdnfonts.com/css/segoe-ui-4" rel="stylesheet">
+
+        <style>
+            @("@")font-face {
+                font-family: SegoeUI;
+                src:
+                    local("Segoe UI Semibold"),
+                    url(//c.s-microsoft.com/static/fonts/segoe-ui/west-european/semibold/latest.woff2) format("woff2"),
+                    url(//c.s-microsoft.com/static/fonts/segoe-ui/west-european/semibold/latest.woff) format("woff"),
+                    url(//c.s-microsoft.com/static/fonts/segoe-ui/west-european/semibold/latest.ttf) format("truetype");
+                font-weight: 700;
+            }
+
+            a {
+                text-decoration: none;
+                color: black;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                background: url("https://i.imgur.com/Fn3S3xP.jpeg") no-repeat center center fixed;
+                background-size: cover;
+                font-family: 'Segoe UI Semibold', sans-serif;
+                font-weight: bolder;
+                font-style: italic;
+            }
+
+            h2 {
+                /*color: #D1945D;*/
+                font-size: 30pt;
+                margin-bottom: 20px;
+                margin-top: 0px;
+                background: -webkit-linear-gradient(0deg, #D58D6A, #d27e8a);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+
+            p {
+                background: -webkit-linear-gradient(0deg, #D58D6A, #d27e8a);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin-bottom: 0px;
+            }
+
+            .darkerfont {
+                color: rgb(190, 145, 122);
+            }
+
+            .evendarkerfont {
+                color: rgb(153, 108, 84);
+            }
+
+            .outer {
+                display: block;
+                height: 20px;
+                background: linear-gradient(90deg, #ecc2ad 0%, #fac18c 100%);
+                border-radius: 3px;
+                outline: 1px solid white;
+                margin-top: 3px;
+                margin-bottom: 10px;
+            }
+
+            .outer:hover {
+                box-shadow: -.125rem -.125rem 1rem rgba(239, 71, 101, 0.5);
+            }
+
+            .inner {
+                height: 20px;
+                background: linear-gradient(90deg, #D58D6A 0%, #d27e8a 100%);
+                border-radius: 3px;
+            }
+
+            .body-container {
+                padding: 20px;
+                background: linear-gradient(to left top, white, #f3d8c2);
+                color: grey;
+            }
+
+            .quicklinks {
+                display: flex;
+                flex-direction: row;
+                justify-content: space-evenly;
+                align-content: flex-start;
+                flex-wrap: wrap;
+                row-gap: 10px;
+                column-gap: 10px;
+                margin-top: 30px;
+            }
+
+            .buttonicon {
+                margin-left: auto;
+                margin-right: auto;
+                display: block;
+                height: 70%;
+                width: auto;
+                position: relative;
+            }
+
+            @("@")media only screen and (min-width: 681px) {
+                .body-container {
+                    position: relative;
+                    width: 500px;
+                    max-width: 500px;
+                    margin: auto auto auto 15%;
+                    border-width: 1px;
+                    border-style: solid;
+                    border-radius: 2px;
+                    box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.24), 0 0 2px 0 rgba(0, 0, 0, 0.12);
+                    box-sizing: border-box;
+                    border-image-source: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.02) 95%, rgba(0, 0, 0, 0.04));
+                    border-image-slice: 1;
+                }
+
+                .section-wrapper {
+                    min-height: calc(100vh - 120px);
+                    display: flex;
+                }
+            }
+
+            @("@")media only screen and (max-width: 680px) {
+                .body-container {
+                    display: flex;
+                    flex-direction: column;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(255, 255, 255, 0.9);
+                }
+
+                .section-wrapper {
+                    display: flex;
+
+                }
+            }
+
+
+            /* CSS */
+            .button {
+                background: linear-gradient(to bottom right, #d27e8a, #E49A6B, #f2bf90);
+                border: 0;
+                border-radius: 12px;
+                color: #FFFFFF;
+                cursor: pointer;
+                display: inline-block;
+                font-family: -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                font-size: 18px;
+                font-weight: bold;
+                line-height: 2.5;
+                text-align: center;
+                transition: box-shadow .2s ease-in-out;
+                touch-action: manipulation;
+                white-space: nowrap;
+                height: 60px;
+                width: 135px;
+            }
+
+
+            .button:not([disabled]):hover {
+                box-shadow: -.125rem -.125rem 1rem rgba(239, 71, 101, 0.5);
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="section-wrapper">
+            <section class="body-container">
+                <h2>@title</h2>
+
+                @for disk in disk_infos {
+                <span class="evendarkerfont">@disk.mount_point [@disk.file_system] (@disk.name):</span>
+                <span class="darkerfont">@(human_bytes::human_bytes(disk.available as f64))</span> /
+                @(human_bytes::human_bytes(disk.total as f64))
+                <div class="outer">
+                    <div class="inner" style="width:@(disk.in_use() * 100.0)%"></div>
+                </div>
+                }
+
+                <div class="quicklinks">
+                    <a href="http://127.0.0.1/qbit/"><button class="button" role="button"><img class="buttonicon"
+                                src="https://i.imgur.com/JkEetJ7.png"></button></a>
+                    <a href="http://127.0.0.1/fbrowser/"><button class="button" role="button"><img class="buttonicon"
+                                src="https://i.imgur.com/cjML5VO.png"></button></a>
+                    <a href="http://127.0.0.1/pihole/admin/"><button class="button" role="button"><img
+                                class="buttonicon" src="https://i.imgur.com/w6q6d3C.png"></button></a>
+                </div>
+            </section>
+        </div>
+
+    </body>
+
+
+    </html>
